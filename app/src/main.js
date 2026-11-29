@@ -41,8 +41,8 @@ try { if (room && radMod.createRadiationLayer) { rad = radMod.createRadiationLay
 // ---------- viewpoints ----------
 const EYE = 1.65;
 const VIEWS = {
-  observer: { pos: new THREE.Vector3(2.5, EYE, 1.1), target: iso },
-  operator: { pos: new THREE.Vector3(-0.95, 1.7, 0.3), target: new THREE.Vector3(0.9, 1.75, -0.35) },
+  observer: { pos: new THREE.Vector3(0.5, EYE, 3.1), target: iso },
+  operator: { pos: new THREE.Vector3(-0.75, 1.7, 0.2), target: new THREE.Vector3(0.6, 1.15, -0.55) },
   top: { pos: new THREE.Vector3(0, 10.5, 0.2), target: new THREE.Vector3(0, 0, 0.2) },
 };
 let view = 'observer';
@@ -70,7 +70,23 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize); resize();
-renderer.setAnimationLoop(() => { look.update(); renderer.render(scene, camera); });
+// Hide any figure you are standing inside (operator view, double-tap moves).
+const figures = room?.group.getObjectByName('people')?.children ?? [];
+function hideFiguresAtCamera() {
+  for (const f of figures) f.visible = Math.hypot(f.position.x - camera.position.x, f.position.z - camera.position.z) > 0.5;
+}
+// Labels never look bigger than they would from LABEL_NEAR metres away.
+const LABEL_NEAR = 4;
+const spritePos = new THREE.Vector3();
+function capLabelSize() {
+  scene.traverseVisible(o => {
+    if (!o.isSprite) return;
+    if (!o.userData.baseScale) o.userData.baseScale = o.scale.clone();
+    const d = o.getWorldPosition(spritePos).distanceTo(camera.position);
+    o.scale.copy(o.userData.baseScale).multiplyScalar(Math.min(1, d / LABEL_NEAR));
+  });
+}
+renderer.setAnimationLoop(() => { look.update(); hideFiguresAtCamera(); capLabelSize(); renderer.render(scene, camera); });
 
 // ---------- tap: cards ----------
 const ray = new THREE.Raycaster();
