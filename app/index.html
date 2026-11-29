@@ -43,6 +43,7 @@
   <div id="card-now" class="now" hidden>
     <div class="now-head"><span id="card-now-step"></span><span id="card-now-meter" class="meter" hidden></span></div>
     <p id="card-now-text"></p>
+    <button id="card-now-open" class="linkish">Open this step in full ›</button>
   </div>
   <figure id="card-closeup" class="closeup" hidden>
     <canvas id="closeup-canvas" aria-label="Rotatable close-up of this device. Drag to turn it."></canvas>
@@ -97,7 +98,7 @@
   <div class="stepper" id="stepper" hidden>
     <button id="step-prev" class="step-arrow" aria-label="Previous step">‹</button>
     <button id="step-mid" class="step-mid" aria-label="Show details for this step">
-      <span class="step-top"><span id="step-count"></span><strong id="step-title"></strong><span id="step-beam" class="beam-badge" hidden></span></span>
+      <span class="step-top"><span class="step-icon" aria-hidden="true">☰</span><span id="step-count"></span><strong id="step-title"></strong><span id="step-beam" class="beam-badge" hidden></span></span>
       <span id="step-short" class="step-short"></span>
     </button>
     <button id="step-next" class="step-arrow" aria-label="Next step">›</button>
@@ -119,13 +120,16 @@
 <section id="step-sheet" class="sheet card" hidden aria-live="polite">
   <button class="close" id="step-close" aria-label="Close">×</button>
   <h2 id="step-sheet-title"></h2>
+  <button id="step-jump" class="linkish">All steps ↓</button>
   <dl>
     <dt>What's happening</dt><dd id="step-happening"></dd>
-    <dt>Who does what</dt><dd><ul id="step-who" class="who"></ul></dd>
+    <dt>Who's involved</dt><dd><ul id="step-who" class="who"></ul></dd>
     <dt>Where to be</dt><dd id="step-where"></dd>
     <dt>X-ray</dt><dd id="step-xray"></dd>
     <dt id="step-tools-h">Tools in use</dt><dd><div id="step-tools" class="tool-chips"></div></dd>
   </dl>
+  <h3 id="step-all-h">All steps</h3>
+  <ol id="step-all" class="timeline"></ol>
   <p class="fine" id="step-note"></p>
 </section>
 

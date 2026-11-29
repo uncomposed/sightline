@@ -334,6 +334,18 @@ function renderStep() {
   (s.who || []).forEach(w => { const li = document.createElement('li'); const r = document.createElement('b'); r.textContent = w.role + ': '; li.append(r, document.createTextNode(w.does)); ul.append(li); });
   $('step-xray').textContent = s.beam === 'off' ? 'Off.' : s.beam === 'cine' ? 'On: cine (recording). More scatter than fluoro.' : 'On: fluoro (live view).';
   $('step-note').textContent = femoral.PROCEDURE.note || '';
+  // all steps, tap to jump (same list style as the patient timeline)
+  const all = $('step-all'); all.textContent = '';
+  proc.states.forEach((x, j) => {
+    const li = document.createElement('li'); if (j === i) li.className = 'cur';
+    const b = document.createElement('button');
+    const nn = document.createElement('span'); nn.className = 'n'; const ns = document.createElement('span'); ns.textContent = j + 1; nn.append(ns);
+    const t = document.createElement('span'); t.textContent = x.title;
+    const l = document.createElement('span');
+    if (x.beam !== 'off') { l.className = 'lvl beam' + (x.beam === 'cine' ? ' cine' : ''); l.textContent = x.beam === 'cine' ? 'Cine' : 'Fluoro'; }
+    b.append(nn, t, l); b.onclick = () => { proc.go(j); renderStep(); $('step-sheet').scrollTop = 0; };
+    li.append(b); all.append(li);
+  });
   const tc = $('step-tools'); tc.textContent = '';
   const tools = (s.devices || []).filter(d => CARDS[d]);
   $('step-tools-h').hidden = !tools.length; tc.hidden = !tools.length;
@@ -359,6 +371,8 @@ if (procEngine.createProcedure && femoral.PROCEDURE && room?.stage) {
     $('step-next').onclick = () => step(1);
     $('step-mid').onclick = () => { $('step-sheet').hidden = !$('step-sheet').hidden; $('card').hidden = true; $('list').hidden = true; };
     $('step-close').onclick = () => { $('step-sheet').hidden = true; };
+    $('step-jump').onclick = () => $('step-all-h').scrollIntoView({ behavior: 'smooth' });
+    $('card-now-open').onclick = () => { $('card').hidden = true; viewer?.hide(); openCardId = null; $('step-sheet').hidden = false; $('step-sheet').scrollTop = 0; };
   } catch (e) { showErr('procedure: ' + e.message); }
 }
 

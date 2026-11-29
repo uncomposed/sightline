@@ -125,7 +125,7 @@ export function buildCathLab() {
     const hangR = box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), -0.36, 0.83, 0.07);    // drape hanging, right
     const hangL = box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), 0.36, 0.83, 0.07);     // drape hanging, left
     const head = sphere(g, 0.11, mat(C.skin), 0, 1.06, -0.98);                      // head
-    const hair = sphere(g, 0.115, mat(C.gownLight), 0, 1.1, -1.01); hair.scale.set(1, 0.6, 1); // hair cover
+    const hair = sphere(g, 0.115, mat(C.gownLight), 0, 1.045, -1.0); // hair cover: crown and back of head (face points up)
     // procedure-state extras: antiseptic prep at both groins, drape window at the right groin
     const prepMat = mat('#c98a3a');
     const prepR = box(g, 0.16, 0.012, 0.26, prepMat, -0.09, 1.215, 0.3);
@@ -408,11 +408,17 @@ export function buildCathLab() {
     const ext = tube([new THREE.Vector3(-0.09, 1.34, 0.45), new THREE.Vector3(-0.15, 1.2, 0.5), new THREE.Vector3(-0.22, 1.09, 0.42)], 0.006, DEV); // to manifold
     const guide = tube(path, 0.011, DEV);
     const wire = tube([new THREE.Vector3(-0.09, 1.34, 0.45), ...path, new THREE.Vector3(0.0, 1.3, -0.37)], 0.003, WIRE);
-    const cwire = tube([heart, new THREE.Vector3(-0.02, 1.3, -0.38), new THREE.Vector3(-0.08, 1.29, -0.3), new THREE.Vector3(-0.1, 1.28, -0.2)], 0.003, WIRE);
-    const balloon = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 10), mat(C.orange));
-    balloon.position.set(-0.06, 1.295, -0.33); balloon.rotation.z = 1.0; balloon.rotation.x = 0.3;
-    const stent = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.07, 10, 3, true), new THREE.MeshLambertMaterial({ color: C.steel, wireframe: true }));
-    stent.position.copy(balloon.position); stent.rotation.copy(balloon.rotation); stent.rotation.z += Math.PI / 2;
+    const cwireCurve = new THREE.CatmullRomCurve3([heart, new THREE.Vector3(-0.02, 1.3, -0.38), new THREE.Vector3(-0.08, 1.29, -0.3), new THREE.Vector3(-0.1, 1.28, -0.2)]);
+    const cwire = new THREE.Mesh(new THREE.TubeGeometry(cwireCurve, 40, 0.003, 6), WIRE);
+    // balloon and stent ride on the coronary wire: centre on the curve, long axis along its tangent
+    const onWire = (mesh, t) => {
+      mesh.position.copy(cwireCurve.getPointAt(t));
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cwireCurve.getTangentAt(t));
+    };
+    const balloon = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.05, 4, 10), mat(C.orange));
+    onWire(balloon, 0.45);
+    const stent = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.065, 10, 3, true), new THREE.MeshLambertMaterial({ color: C.steel, wireframe: true }));
+    onWire(stent, 0.45);
     const oct = tube([heart, new THREE.Vector3(-0.03, 1.3, -0.37), new THREE.Vector3(-0.08, 1.29, -0.29)], 0.006, mat(C.gownLight));
     const plug = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.07), mat(C.machine));
     plug.position.copy(groin).add(new THREE.Vector3(0, 0.0, 0.02));
