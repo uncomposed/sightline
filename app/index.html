@@ -103,9 +103,14 @@
     </button>
     <button id="step-next" class="step-arrow" aria-label="Next step">›</button>
   </div>
-  <div class="chips" role="group" aria-label="Layers">
-    <button id="chip-sterile" class="chip" aria-pressed="false"><span class="sw sw-sterile"></span>Sterile field</button>
-    <button id="chip-rad" class="chip" aria-pressed="false"><span class="sw sw-rad"></span>Radiation</button>
+  <div class="viewsw" role="group" aria-label="View">
+    <button id="vs-main" class="vs-main">
+      <span id="vs-sw" class="sw sw-room" aria-hidden="true"></span>
+      <span class="vs-text"><span class="vs-label">View <span id="vs-count"></span></span><strong id="vs-cur">Room</strong></span>
+      <span class="vs-next" aria-hidden="true">Next: <span id="vs-next"></span> ›</span>
+    </button>
+    <button id="vs-menu" class="vs-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="vs-list" aria-label="All views">▾</button>
+    <div id="vs-list" class="vs-list" role="menu" aria-label="All views" hidden></div>
   </div>
   <div class="tools">
     <div class="seg" role="group" aria-label="Viewpoint">

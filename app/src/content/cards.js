@@ -120,6 +120,16 @@ export const LAYER_TEXT = {
       'Blue hatch: the sterile field and scrubbed staff. Orange dashes: keep-away margin. Grey dots: head end, not sterile. ' +
       LOCAL,
   },
+  equipment: {
+    title: 'Everything outlined can be tapped',
+    rule: 'Tap a machine, device or person to see what it is, who uses it, and what to avoid.',
+    caption: 'Devices only appear in the steps that use them. Use the step bar to move through the case.',
+  },
+  privacy: {
+    title: 'What you see and hear stays in the room',
+    rule: 'No photos, video or audio. Patient names, faces and images on screens are private. The patient stays covered except where the team is working.',
+    caption: 'Typical rules only. Your host, the hospital\'s policy and local privacy law decide.',
+  },
   radiation: {
     title: 'Distance and shields lower your exposure',
     rule:

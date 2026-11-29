@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createLook } from './look.js';
 
-const BUILD = 'mvp-2 states · 2026-11-29';
+const BUILD = 'mvp-3 views · 2026-11-29';
 const $ = id => document.getElementById(id);
 const showErr = msg => { const e = $('err'); e.textContent = 'Something broke: ' + msg; e.hidden = false; };
 window.addEventListener('error', e => showErr(e.message));
@@ -19,6 +19,7 @@ const [devCards, linksMod, closeupMod, viewerMod] = await Promise.all([
   optional('./content/device-cards.js'), optional('./content/links.js'), optional('./devices/closeups.js'), optional('./devices/viewer.js'),
 ]);
 const statusMod = await optional('./procedure/femoral-status.js');
+const outlineMod = await optional('./layers/outline.js');
 const STATUS = statusMod.STATUS || {}, SEDATION = statusMod.SEDATION || {};
 const meter = lvl => lvl < 0 ? '' : '●'.repeat(lvl + 1) + '○'.repeat(3 - lvl);
 const PEOPLE_CARDS = devCards.PEOPLE_CARDS || {};
@@ -102,7 +103,7 @@ function capLabelSize() {
 let lastT = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(); const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  proc?.update(dt); look.update(); hideFiguresAtCamera(); capLabelSize(); renderer.render(scene, camera);
+  proc?.update(dt); privacy?.update(); look.update(); hideFiguresAtCamera(); capLabelSize(); renderer.render(scene, camera);
 });
 
 // ---------- tap: cards ----------
@@ -239,13 +240,49 @@ look.on('doubleTap', pt => {
   updateHere(true);
 });
 
-// ---------- layers ----------
+// ---------- views (one overlay at a time, chosen with the view switcher) ----------
 const layerState = { sterile: false, radiation: false };
+// Equipment view: outline everything you can tap. Privacy view: outline what shows or holds patient information.
+let equip = null, privacy = null;
+try {
+  if (outlineMod.outlineObjects) {
+    equip = outlineMod.outlineObjects(tappables, '#56B4E9');
+    const st = room?.stage || {}, byId = id => room?.items.find(i => i.id === id)?.object;
+    const pat = st.patient || {};
+    const privTargets = [byId('monitor-bank'), byId('hemodynamic-system'), byId('control-room-window'), pat.body, pat.head, pat.hair, pat.sheet].filter(Boolean);
+    const lines = outlineMod.outlineObjects(privTargets, '#D55E00', { threshold: 30 });
+    const VERM = '#D55E00';
+    const tags = [
+      ['Screens show patient details', new THREE.Vector3(0.85, 2.6, -0.3)],
+      ['Patient record', new THREE.Vector3(2.8, 1.5, -3.3)],
+      ['Records and images', new THREE.Vector3(3.5, 2.45, 0.3)],
+      ['No photos or recordings', (st.anchors?.door || new THREE.Vector3(-1.8, 2.3, 3.7)).clone()],
+    ].map(([t, at]) => { const s = outlineMod.tagSprite(t, VERM); s.position.copy(at); s.visible = false; scene.add(s); return s; });
+    const patTag = outlineMod.tagSprite('Patient: keep covered', VERM); patTag.position.set(0.3, 1.8, 0.15); patTag.visible = false; scene.add(patTag);
+    let on = false;
+    privacy = {
+      setVisible(v) { on = !!v; lines.setVisible(on); tags.forEach(s => { s.visible = on; }); this.update(); },
+      update() { patTag.visible = on && pat.body?.visible !== false; },
+      legend: [{ label: 'Outlined: the patient, and anything showing their information', swatch: VERM }],
+    };
+    equip.legend = [{ label: 'Outlined: tap it for a card', swatch: '#56B4E9' }];
+  }
+} catch (e) { showErr('outline views: ' + e.message); }
+
+const VIEW_DEFS = [
+  { key: 'room', name: 'Room', swatch: 'sw-room', note: 'Just the room, no overlay.' },
+  { key: 'equipment', name: 'Equipment', swatch: 'sw-equip', note: 'Outlines everything you can tap.', layer: () => equip },
+  { key: 'sterile', name: 'Sterile field', swatch: 'sw-sterile', note: 'What is sterile and how far to keep away.', layer: () => sterile },
+  { key: 'radiation', name: 'Radiation', swatch: 'sw-rad', note: 'Illustrative scatter when the x-ray is on.', layer: () => rad },
+  { key: 'privacy', name: 'Privacy', swatch: 'sw-privacy', note: 'Patient information and what stays in the room.', layer: () => privacy },
+].filter(v => v.key === 'room' || v.layer());
+let viewIdx = 0;
+
 const swatchCss = s => s.pattern === 'hatch' ? `repeating-linear-gradient(45deg, ${s.swatch} 0 3px, transparent 3px 6px)`
   : s.pattern === 'dash' ? `repeating-linear-gradient(90deg, ${s.swatch} 0 5px, transparent 5px 8px)`
   : s.pattern === 'dot' ? `radial-gradient(${s.swatch} 30%, transparent 32%) 0 0/5px 5px` : s.swatch;
 function showLayerInfo(key) {
-  const t = LAYER_TEXT[key] || {}; const layer = key === 'sterile' ? sterile : rad;
+  const t = LAYER_TEXT[key] || {}; const layer = VIEW_DEFS.find(v => v.key === key)?.layer?.();
   $('layer-title').textContent = t.title || key; $('layer-rule').textContent = t.rule || '';
   $('layer-caption').textContent = t.caption || '';
   const ul = $('layer-legend'); ul.textContent = '';
@@ -255,18 +292,57 @@ function showLayerInfo(key) {
   });
   $('layer-info').hidden = false;
 }
-function setLayer(key, on) {
-  layerState[key] = on;
-  $(key === 'sterile' ? 'chip-sterile' : 'chip-rad').setAttribute('aria-pressed', String(on));
-  if (key === 'sterile') sterile?.setVisible(on);
-  if (key === 'radiation') { rad?.setVisible(on && beamOn()); $('rad-panel').hidden = !on; if (on) applyRad(); }
-  if (on) showLayerInfo(key); else if (!layerState.sterile && !layerState.radiation) $('layer-info').hidden = true;
-  else showLayerInfo(layerState.radiation ? 'radiation' : 'sterile');
+function setOverlay(i) {
+  viewIdx = (i + VIEW_DEFS.length) % VIEW_DEFS.length;
+  const key = VIEW_DEFS[viewIdx].key;
+  layerState.sterile = key === 'sterile'; layerState.radiation = key === 'radiation';
+  sterile?.setVisible(layerState.sterile);
+  rad?.setVisible(layerState.radiation && beamOn()); $('rad-panel').hidden = !layerState.radiation;
+  if (layerState.radiation) applyRad();
+  equip?.setVisible(key === 'equipment'); privacy?.setVisible(key === 'privacy');
+  if (key === 'room') $('layer-info').hidden = true; else showLayerInfo(key);
+  renderSwitcher();
+// Panels that sit above the dock follow its real height.
+{ const dock = document.querySelector('.dock'); const setH = () => document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+  new ResizeObserver(setH).observe(dock); setH(); }
   updateHere();
 }
-$('chip-sterile').onclick = () => setLayer('sterile', !layerState.sterile);
-$('chip-rad').onclick = () => setLayer('radiation', !layerState.radiation);
+function renderSwitcher() {
+  const cur = VIEW_DEFS[viewIdx], nxt = VIEW_DEFS[(viewIdx + 1) % VIEW_DEFS.length];
+  $('vs-sw').className = 'sw ' + cur.swatch;
+  $('vs-cur').textContent = cur.name; $('vs-next').textContent = nxt.name;
+  $('vs-count').textContent = `${viewIdx + 1}/${VIEW_DEFS.length}`;
+  $('vs-main').setAttribute('aria-label', `View: ${cur.name}. Tap for ${nxt.name}. Swipe sideways to flip through views.`);
+  const list = $('vs-list'); list.textContent = '';
+  VIEW_DEFS.forEach((v, j) => {
+    const b = document.createElement('button'); b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(j === viewIdx));
+    const sw = document.createElement('span'); sw.className = 'sw ' + v.swatch;
+    const tx = document.createElement('span'); tx.className = 'vs-item';
+    const nm = document.createElement('strong'); nm.textContent = v.name;
+    const nt = document.createElement('span'); nt.textContent = v.note; tx.append(nm, nt);
+    b.append(sw, tx); b.onclick = () => { setOverlay(j); closeViewList(); }; list.append(b);
+  });
+}
+function closeViewList() { $('vs-list').hidden = true; $('vs-menu').setAttribute('aria-expanded', 'false'); }
+$('vs-menu').onclick = () => { const open = $('vs-list').hidden; $('vs-list').hidden = !open; $('vs-menu').setAttribute('aria-expanded', String(open)); };
+// Tap: next view. Swipe sideways: flip through views live (a preview you keep by letting go).
+{
+  const el = $('vs-main'); let x0 = null, moved = false;
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (x0 === null) return; const dx = e.clientX - x0;
+    if (Math.abs(dx) > 44) { setOverlay(viewIdx + (dx < 0 ? 1 : -1)); x0 = e.clientX; moved = true; }
+  });
+  const end = () => { x0 = null; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', () => { if (moved) { moved = false; return; } setOverlay(viewIdx + 1); });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { setOverlay(viewIdx + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { setOverlay(viewIdx - 1); e.preventDefault(); }
+  });
+}
 $('layer-close').onclick = () => { $('layer-info').hidden = true; };
+renderSwitcher();
 
 // ---------- radiation controls ----------
 const radState = { lao: 0, cranial: 0, mode: 'fluoro' };
