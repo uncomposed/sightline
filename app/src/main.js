@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createLook } from './look.js';
 
-const BUILD = 'mvp-1 · 2026-11-29';
+const BUILD = 'mvp-2 states · 2026-11-29';
 const $ = id => document.getElementById(id);
 const showErr = msg => { const e = $('err'); e.textContent = 'Something broke: ' + msg; e.hidden = false; };
 window.addEventListener('error', e => showErr(e.message));
@@ -9,8 +9,9 @@ window.addEventListener('unhandledrejection', e => showErr(e.reason?.message || 
 
 // Load content modules defensively so one broken module doesn't blank the page.
 async function load(path) { try { return await import(path); } catch (err) { console.error(path, err); showErr(path + ': ' + err.message); return {}; } }
-const [{ buildCathLab }, sterileMod, radMod, content] = await Promise.all([
+const [{ buildCathLab }, sterileMod, radMod, content, procEngine, femoral] = await Promise.all([
   load('./room/cathlab.js'), load('./layers/sterile.js'), load('./layers/radiation.js'), load('./content/cards.js'),
+  load('./procedure/engine.js'), load('./procedure/femoral.js'),
 ]);
 const CARDS = content.CARDS || {};
 const LAYER_TEXT = content.LAYER_TEXT || {};
@@ -73,7 +74,7 @@ window.addEventListener('resize', resize); resize();
 // Hide any figure you are standing inside (operator view, double-tap moves).
 const figures = room?.group.getObjectByName('people')?.children ?? [];
 function hideFiguresAtCamera() {
-  for (const f of figures) f.visible = Math.hypot(f.position.x - camera.position.x, f.position.z - camera.position.z) > 0.5;
+  for (const f of figures) f.visible = f.userData.shown !== false && Math.hypot(f.position.x - camera.position.x, f.position.z - camera.position.z) > 0.5;
 }
 // Labels never look bigger than they would from LABEL_NEAR metres away.
 const LABEL_NEAR = 4;
@@ -86,7 +87,11 @@ function capLabelSize() {
     o.scale.copy(o.userData.baseScale).multiplyScalar(Math.min(1, d / LABEL_NEAR));
   });
 }
-renderer.setAnimationLoop(() => { look.update(); hideFiguresAtCamera(); capLabelSize(); renderer.render(scene, camera); });
+let lastT = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(); const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  proc?.update(dt); look.update(); hideFiguresAtCamera(); capLabelSize(); renderer.render(scene, camera);
+});
 
 // ---------- tap: cards ----------
 const ray = new THREE.Raycaster();
@@ -146,7 +151,7 @@ function setLayer(key, on) {
   layerState[key] = on;
   $(key === 'sterile' ? 'chip-sterile' : 'chip-rad').setAttribute('aria-pressed', String(on));
   if (key === 'sterile') sterile?.setVisible(on);
-  if (key === 'radiation') { rad?.setVisible(on); $('rad-panel').hidden = !on; if (on) applyRad(); }
+  if (key === 'radiation') { rad?.setVisible(on && beamOn()); $('rad-panel').hidden = !on; if (on) applyRad(); }
   if (on) showLayerInfo(key); else if (!layerState.sterile && !layerState.radiation) $('layer-info').hidden = true;
   else showLayerInfo(layerState.radiation ? 'radiation' : 'sterile');
   updateHere();
@@ -182,6 +187,7 @@ let hereTimer = null;
 function updateHere(flash) {
   const el = $('here');
   if (!layerState.radiation || !rad?.sampleAt || view === 'top') { el.hidden = true; return; }
+  if (!beamOn()) { el.textContent = 'X-ray is off in this step'; el.hidden = false; return; }
   const tone = rad.sampleAt(camera.position.x, camera.position.z, 1.2);
   el.textContent = `Where you stand: ${tone} (illustrative)`;
   el.hidden = false;
@@ -234,6 +240,45 @@ FIVE_RULES.forEach(r => { const li = document.createElement('li'); li.textConten
 $('build').textContent = BUILD;
 $('btn-start').onclick = () => { $('intro').hidden = true; };
 
+// ---------- procedure stepper ----------
+let proc = null;
+// Beam is on unless a procedure step says it's off (free exploring keeps the old behaviour).
+function beamOn() { return !proc?.current || proc.current.beam !== 'off'; }
+function renderStep() {
+  const s = proc.current, n = proc.states.length, i = proc.index;
+  $('step-count').textContent = `${i + 1}/${n}`;
+  $('step-title').textContent = s.title; $('step-short').textContent = s.short;
+  const b = $('step-beam'); b.hidden = s.beam === 'off'; b.textContent = s.beam === 'cine' ? 'Cine' : 'Fluoro'; b.classList.toggle('cine', s.beam === 'cine');
+  $('step-prev').disabled = i === 0; $('step-next').disabled = i === n - 1;
+  $('step-sheet-title').textContent = `${i + 1}. ${s.title}`;
+  $('step-happening').textContent = s.happening; $('step-where').textContent = s.whereToBe;
+  const ul = $('step-who'); ul.textContent = '';
+  (s.who || []).forEach(w => { const li = document.createElement('li'); const r = document.createElement('b'); r.textContent = w.role + ': '; li.append(r, document.createTextNode(w.does)); ul.append(li); });
+  $('step-xray').textContent = s.beam === 'off' ? 'Off.' : s.beam === 'cine' ? 'On: cine (recording). More scatter than fluoro.' : 'On: fluoro (live view).';
+  $('step-note').textContent = femoral.PROCEDURE.note || '';
+  rad?.setVisible(layerState.radiation && beamOn());
+  updateHere();
+}
+if (procEngine.createProcedure && femoral.PROCEDURE && room?.stage) {
+  try {
+    proc = procEngine.createProcedure({
+      room, sterile, scene, procedure: femoral.PROCEDURE,
+      onApplied: (s, c) => { // C-arm finished moving: sync the radiation controls to it
+        if (!c.park) { radState.lao = Math.round(c.lao); radState.cranial = Math.round(c.cran); }
+        if (s.beam !== 'off') setMode(s.beam === 'cine' ? 'cine' : 'fluoro'); else applyRad();
+      },
+    });
+    proc.go(0, false);
+    $('stepper').hidden = false;
+    renderStep();
+    const step = d => { if (d > 0) proc.next(); else proc.prev(); renderStep(); };
+    $('step-prev').onclick = () => step(-1);
+    $('step-next').onclick = () => step(1);
+    $('step-mid').onclick = () => { $('step-sheet').hidden = !$('step-sheet').hidden; $('card').hidden = true; $('list').hidden = true; };
+    $('step-close').onclick = () => { $('step-sheet').hidden = true; };
+  } catch (e) { showErr('procedure: ' + e.message); }
+}
+
 setView('observer');
 if (rad) applyRad();
-window.__sightline = { scene, camera, room, rad, sterile, look, renderer }; // for debugging
+window.__sightline = { scene, camera, room, rad, sterile, look, renderer, proc }; // for debugging

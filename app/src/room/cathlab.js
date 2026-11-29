@@ -71,6 +71,7 @@ export function buildCathLab() {
   group.name = 'cathlab';
   const items = [];
   const isocentre = new THREE.Vector3(0, 1.05, -0.35);
+  const stage = {}; // handles for procedure states (see procedure/engine.js)
 
   function item(id) {
     const g = new THREE.Group();
@@ -120,11 +121,18 @@ export function buildCathLab() {
     body.rotation.x = Math.PI / 2;
     body.position.set(0, 1.08, 0.05);
     g.add(body);
-    box(g, 0.72, 0.1, 1.85, mat(C.drape), 0, 1.0, 0.07);              // drape sheet, overhangs sides
-    box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), -0.36, 0.83, 0.07);    // drape hanging, right
-    box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), 0.36, 0.83, 0.07);     // drape hanging, left
-    sphere(g, 0.11, mat(C.skin), 0, 1.06, -0.98);                      // head
-    sphere(g, 0.115, mat(C.gownLight), 0, 1.1, -1.01).scale.set(1, 0.6, 1); // hair cover
+    const sheet = box(g, 0.72, 0.1, 1.85, mat(C.drape), 0, 1.0, 0.07);              // drape sheet, overhangs sides
+    const hangR = box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), -0.36, 0.83, 0.07);    // drape hanging, right
+    const hangL = box(g, 0.02, 0.35, 1.85, mat(C.drapeDark), 0.36, 0.83, 0.07);     // drape hanging, left
+    const head = sphere(g, 0.11, mat(C.skin), 0, 1.06, -0.98);                      // head
+    const hair = sphere(g, 0.115, mat(C.gownLight), 0, 1.1, -1.01); hair.scale.set(1, 0.6, 1); // hair cover
+    // procedure-state extras: antiseptic prep at both groins, drape window at the right groin
+    const prepMat = mat('#c98a3a');
+    const prepR = box(g, 0.16, 0.012, 0.26, prepMat, -0.09, 1.215, 0.3);
+    const prepL = box(g, 0.16, 0.012, 0.26, prepMat, 0.09, 1.215, 0.3);
+    const window_ = box(g, 0.1, 0.012, 0.14, prepMat, -0.09, 1.252, 0.3);
+    stage.patient = { body, sheet, hangR, hangL, head, hair, prepR, prepL, window: window_,
+      drapeMat: mat(C.drape), gownMat: mat('#c4cad2') };
   }
 
   // ===== C-arm (ceiling-mounted, C in the sagittal plane, back toward the head) =====
@@ -187,6 +195,11 @@ export function buildCathLab() {
     getDetectorPosition(target = new THREE.Vector3()) {
       return detMarker.getWorldPosition(target);
     },
+    // 0 = over the patient, 1 = slid along the ceiling rails toward the head, out of the way
+    setPark(t = 0) {
+      cArmGroup.position.z = -1.3 * THREE.MathUtils.clamp(t, 0, 1);
+      cArmGroup.updateMatrixWorld(true);
+    },
   };
 
   // ===== Ceiling shield (leaded acrylic on a ceiling arm) =====
@@ -245,14 +258,15 @@ export function buildCathLab() {
   // ===== Back table (instrument table at foot, draped) =====
   {
     const g = item('back-table');
-    box(g, 1.2, 0.04, 0.6, mat(C.drape), 0, 0.9, 1.9);
-    box(g, 1.22, 0.4, 0.02, mat(C.drapeDark), 0, 0.7, 2.2);
-    box(g, 1.22, 0.4, 0.02, mat(C.drapeDark), 0, 0.7, 1.6);
+    const btTop = box(g, 1.2, 0.04, 0.6, mat(C.drape), 0, 0.9, 1.9);
+    const btHangA = box(g, 1.22, 0.4, 0.02, mat(C.drapeDark), 0, 0.7, 2.2);
+    const btHangB = box(g, 1.22, 0.4, 0.02, mat(C.drapeDark), 0, 0.7, 1.6);
     for (const [x, z] of [[-0.55, 1.65], [0.55, 1.65], [-0.55, 2.15], [0.55, 2.15]]) {
       box(g, 0.03, 0.5, 0.03, mat(C.steel), x, 0.25, z);
     }
-    box(g, 0.3, 0.05, 0.2, mat(C.steel), -0.3, 0.945, 1.85);           // tray
-    box(g, 0.2, 0.08, 0.12, mat('#e8e8e8'), 0.25, 0.96, 1.95);          // bowl/kit
+    const btTray = box(g, 0.3, 0.05, 0.2, mat(C.steel), -0.3, 0.945, 1.85);           // tray
+    const btKit = box(g, 0.2, 0.08, 0.12, mat('#e8e8e8'), 0.25, 0.96, 1.95);          // bowl/kit
+    stage.backTable = { top: btTop, hangs: [btHangA, btHangB], laidOut: [btTray, btKit], drapeMat: mat(C.drape), bareMat: mat(C.steel) };
   }
 
   // ===== OCT / imaging console (mobile cart) =====
@@ -360,8 +374,9 @@ export function buildCathLab() {
     return f;
   }
   const people = [];
+  stage.figures = {};
   function person(id, role, x, z, sterile, bodyColor, capColor) {
-    figure(x, z, bodyColor, capColor);
+    stage.figures[id] = figure(x, z, bodyColor, capColor);
     people.push({ id, role, position: new THREE.Vector3(x, 0, z), sterile });
   }
   person('operator', 'Operator (interventional cardiologist)', -0.75, 0.2, true, C.gown, C.gownLight);
@@ -370,6 +385,49 @@ export function buildCathLab() {
   person('recorder', 'Monitoring/recording technologist', 2.6, -2.6, false, C.scrubs, C.scrubs);
   // Observer: position only, no figure (the camera is the observer).
   people.push({ id: 'observer', role: 'Observer (you)', position: new THREE.Vector3(1.9, 0, 2.4), sterile: false, marker: true });
+
+  // ===== Procedure devices (schematic; drawn just above the drape so they can be seen) =====
+  {
+    const dev = new THREE.Group(); dev.name = 'devices'; group.add(dev);
+    const DEV = mat('#CC79A7');          // reddish purple: devices
+    const WIRE = mat('#f4f4f4');
+    const groin = new THREE.Vector3(-0.09, 1.27, 0.3);
+    const heart = new THREE.Vector3(0.03, 1.3, -0.45);
+    const mk = (name, ...objs) => { const g = new THREE.Group(); g.name = name; objs.forEach(o => g.add(o)); g.visible = false; dev.add(g); return g; };
+    const tube = (pts, r, m) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 6), m);
+    // sheath: short tube entering the groin, hub and side arm
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), DEV);
+    sh.position.set(-0.09, 1.3, 0.38); sh.rotation.x = -1.1;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.05, 10), DEV);
+    hub.position.set(-0.09, 1.34, 0.45); hub.rotation.x = -1.1;
+    const arm = tube([new THREE.Vector3(-0.09, 1.34, 0.45), new THREE.Vector3(-0.2, 1.3, 0.55), new THREE.Vector3(-0.22, 1.27, 0.7)], 0.005, DEV);
+    // catheter path: groin, up the aorta, over the arch to the coronary origin
+    const path = [groin, new THREE.Vector3(-0.04, 1.29, 0.0), new THREE.Vector3(0.0, 1.3, -0.4), new THREE.Vector3(0.05, 1.31, -0.62),
+      new THREE.Vector3(0.1, 1.3, -0.52), heart];
+    const cath = tube(path, 0.007, DEV);
+    const ext = tube([new THREE.Vector3(-0.09, 1.34, 0.45), new THREE.Vector3(-0.15, 1.2, 0.5), new THREE.Vector3(-0.22, 1.09, 0.42)], 0.006, DEV); // to manifold
+    const guide = tube(path, 0.011, DEV);
+    const wire = tube([new THREE.Vector3(-0.09, 1.34, 0.45), ...path, new THREE.Vector3(0.0, 1.3, -0.37)], 0.003, WIRE);
+    const cwire = tube([heart, new THREE.Vector3(-0.02, 1.3, -0.38), new THREE.Vector3(-0.08, 1.29, -0.3), new THREE.Vector3(-0.1, 1.28, -0.2)], 0.003, WIRE);
+    const balloon = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 10), mat(C.orange));
+    balloon.position.set(-0.06, 1.295, -0.33); balloon.rotation.z = 1.0; balloon.rotation.x = 0.3;
+    const stent = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.07, 10, 3, true), new THREE.MeshLambertMaterial({ color: C.steel, wireframe: true }));
+    stent.position.copy(balloon.position); stent.rotation.copy(balloon.rotation); stent.rotation.z += Math.PI / 2;
+    const oct = tube([heart, new THREE.Vector3(-0.03, 1.3, -0.37), new THREE.Vector3(-0.08, 1.29, -0.29)], 0.006, mat(C.gownLight));
+    const plug = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.07), mat(C.machine));
+    plug.position.copy(groin).add(new THREE.Vector3(0, 0.0, 0.02));
+    stage.devices = {
+      sheath: mk('sheath', sh, hub, arm), wire: mk('wire', wire), 'diag-catheter': mk('diag-catheter', cath, ext.clone()),
+      'guide-catheter': mk('guide-catheter', guide, ext), 'coronary-wire': mk('coronary-wire', cwire),
+      balloon: mk('balloon', balloon), stent: mk('stent', stent), oct: mk('oct', oct), closure: mk('closure', plug),
+    };
+    stage.anchors = {
+      door: new THREE.Vector3(-1.8, 2.3, 3.7), table: new THREE.Vector3(0, 1.5, 0), groin: groin.clone().setY(1.45),
+      heart: heart.clone().setY(1.5), 'back-table': new THREE.Vector3(0, 1.3, 1.9), injector: new THREE.Vector3(-0.7, 1.5, -0.85),
+      'c-arm': new THREE.Vector3(0, 1.9, -0.35), 'oct-console': new THREE.Vector3(1.6, 1.85, 2.6), monitors: new THREE.Vector3(0.85, 2.45, -0.3),
+    };
+    stage.doorway = new THREE.Vector3(-1.8, 0, 3.4);
+  }
 
   // ===== Tag tappable meshes =====
   for (const { id, object } of items) {
@@ -385,5 +443,5 @@ export function buildCathLab() {
     { id: 'table-shield', box: new THREE.Box3().setFromObject(skirtPanel) },
   ];
 
-  return { group, items, cArm, isocentre, shields, people };
+  return { group, items, cArm, isocentre, shields, people, stage };
 }

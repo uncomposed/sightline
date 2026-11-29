@@ -211,27 +211,29 @@ export function createSterileLayer(room) {
   const dots = dotTexture();
 
   // 1. Sterile field: draped table top and back table, raised overlay + floor footprint.
+  // Parts let procedure states show only what is sterile right now.
+  const tag = (o, part) => { o.userData.part = part; return o; };
   const tf = TABLE_FIELD;
-  group.add(flatRect(hatch, tf.x0, tf.x1, tf.z0, tf.z1, tf.y));
-  group.add(flatRect(hatch, tf.x0, tf.x1, tf.z0, tf.z1, 0.012));
+  group.add(tag(flatRect(hatch, tf.x0, tf.x1, tf.z0, tf.z1, tf.y), 'table'));
+  group.add(tag(flatRect(hatch, tf.x0, tf.x1, tf.z0, tf.z1, 0.012), 'table'));
 
   const bt = BACK_TABLE;
   const bx0 = bt.cx - bt.w / 2, bx1 = bt.cx + bt.w / 2;
   const bz0 = bt.cz - bt.d / 2, bz1 = bt.cz + bt.d / 2;
-  group.add(flatRect(hatch, bx0, bx1, bz0, bz1, bt.y));
-  group.add(flatRect(hatch, bx0, bx1, bz0, bz1, 0.012));
+  group.add(tag(flatRect(hatch, bx0, bx1, bz0, bz1, bt.y), 'back'));
+  group.add(tag(flatRect(hatch, bx0, bx1, bz0, bz1, 0.012), 'back'));
 
   // 2. Scrubbed people: hatch disc + solid blue ring on the floor.
   const people = (Array.isArray(room?.people) ? room.people : DEFAULT_STERILE_PEOPLE).filter((p) => p && p.sterile);
   const ringMat = overlayMaterial(null, { color: BLUE, opacity: 0.95 });
   for (const p of people) {
     const { x, z } = p.position;
-    group.add(flatDisc(hatch, x, z, PERSON_R, 0.014));
+    group.add(tag(flatDisc(hatch, x, z, PERSON_R, 0.014), 'person:' + p.id));
     const ring = new THREE.Mesh(new THREE.RingGeometry(PERSON_R - 0.04, PERSON_R, 40), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, 0.016, z);
     ring.renderOrder = 3;
-    group.add(ring);
+    group.add(tag(ring, 'person:' + p.id));
   }
 
   // 3. Keep-away margin: orange dashed outline 0.3 m outside the field footprint.
@@ -250,37 +252,37 @@ export function createSterileLayer(room) {
     [bmx0, joinZ],
     [mx0, joinZ],
   ];
-  group.add(ribbon(fieldOutline, 0.02, 0.06, orangeDash));
+  group.add(tag(ribbon(fieldOutline, 0.02, 0.06, orangeDash), 'table'));
   for (const p of people) {
-    group.add(ribbon(circlePoints(p.position.x, p.position.z, PERSON_R + MARGIN), 0.02, 0.06, orangeDash));
+    group.add(tag(ribbon(circlePoints(p.position.x, p.position.z, PERSON_R + MARGIN), 0.02, 0.06, orangeDash), 'person:' + p.id));
   }
 
   // 4. Non-sterile area behind the anesthesia drape (head end), grey dots + dotted edge.
   const nz0 = -2.4, nz1 = DRAPE_LINE_Z;
   const nx0 = -1.1, nx1 = 1.1;
-  group.add(flatRect(dots, nx0, nx1, nz0, nz1, 0.008, 0.2));
-  group.add(ribbon([[nx0, nz1], [nx1, nz1]], 0.018, 0.05, dashTexture(GREY), 0.08, false));
+  group.add(tag(flatRect(dots, nx0, nx1, nz0, nz1, 0.008, 0.2), 'table'));
+  group.add(tag(ribbon([[nx0, nz1], [nx1, nz1]], 0.018, 0.05, dashTexture(GREY), 0.08, false), 'table'));
 
   // 5. Labels.
   const lField = label('Sterile field', { border: BLUE });
   lField.position.set(0, 1.75, -0.1);
-  group.add(lField);
+  group.add(tag(lField, 'table'));
 
   const lBack = label('Sterile back table', { border: BLUE });
   lBack.position.set(bt.cx, 1.55, bt.cz);
-  group.add(lBack);
+  group.add(tag(lBack, 'back'));
 
   const lKeep = label('Keep 12 in (30 cm) away', { border: ORANGE });
   lKeep.position.set(mx1 + 0.15, 0.45, 0.2); // observer side of the table, near floor margin
-  group.add(lKeep);
+  group.add(tag(lKeep, 'table'));
 
   const lKeepBack = label('Keep 12 in (30 cm) away', { border: ORANGE });
   lKeepBack.position.set(bmx1 + 0.1, 0.45, bz1 + MARGIN);
-  group.add(lKeepBack);
+  group.add(tag(lKeepBack, 'back'));
 
   const lNot = label('Not sterile: behind the drape', { border: GREY });
   lNot.position.set(0, 1.35, (nz0 + nz1) / 2);
-  group.add(lNot);
+  group.add(tag(lNot, 'table'));
 
   // Mark every mesh so a tap on the overlay is not mistaken for a room item.
   group.traverse((o) => {
@@ -291,11 +293,21 @@ export function createSterileLayer(room) {
     group.visible = !!v;
   }
 
+  // parts: { table: bool, back: bool, people: Set of person ids }. Omit to show everything.
+  function setParts(parts) {
+    for (const o of group.children) {
+      const part = o.userData.part;
+      if (!part || !parts) { o.visible = true; continue; }
+      if (part.startsWith('person:')) o.visible = !!parts.people?.has(part.slice(7));
+      else o.visible = !!parts[part];
+    }
+  }
+
   const legend = [
     { label: 'Sterile field and scrubbed staff', swatch: BLUE, pattern: 'hatch' },
     { label: 'Keep-away margin, 12 in (30 cm)', swatch: ORANGE, pattern: 'dash' },
     { label: 'Not sterile: behind the drape', swatch: GREY, pattern: 'dot' },
   ];
 
-  return { group, setVisible, legend };
+  return { group, setVisible, setParts, legend };
 }

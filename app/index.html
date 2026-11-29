@@ -26,6 +26,7 @@
   <p id="intro-body"></p>
   <ul class="hints">
     <li><b>Drag</b> to look around. <b>Pinch</b> to zoom.</li>
+    <li>Use <b>‹ ›</b> to step through a procedure, from empty room to closure.</li>
     <li><b>Tap</b> a device to learn what it is.</li>
     <li><b>Double-tap</b> the floor to stand there.</li>
     <li>Turn on <b>Motion</b> to look by turning your phone.</li>
@@ -77,6 +78,14 @@
 </section>
 
 <nav class="dock">
+  <div class="stepper" id="stepper" hidden>
+    <button id="step-prev" class="step-arrow" aria-label="Previous step">‹</button>
+    <button id="step-mid" class="step-mid" aria-label="Show details for this step">
+      <span class="step-top"><span id="step-count"></span><strong id="step-title"></strong><span id="step-beam" class="beam-badge" hidden></span></span>
+      <span id="step-short" class="step-short"></span>
+    </button>
+    <button id="step-next" class="step-arrow" aria-label="Next step">›</button>
+  </div>
   <div class="chips" role="group" aria-label="Layers">
     <button id="chip-sterile" class="chip" aria-pressed="false"><span class="sw sw-sterile"></span>Sterile field</button>
     <button id="chip-rad" class="chip" aria-pressed="false"><span class="sw sw-rad"></span>Radiation</button>
@@ -90,6 +99,18 @@
     <button id="btn-list" class="tool">List</button>
   </div>
 </nav>
+
+<section id="step-sheet" class="sheet card" hidden aria-live="polite">
+  <button class="close" id="step-close" aria-label="Close">×</button>
+  <h2 id="step-sheet-title"></h2>
+  <dl>
+    <dt>What's happening</dt><dd id="step-happening"></dd>
+    <dt>Who does what</dt><dd><ul id="step-who" class="who"></ul></dd>
+    <dt>Where to be</dt><dd id="step-where"></dd>
+    <dt>X-ray</dt><dd id="step-xray"></dd>
+  </dl>
+  <p class="fine" id="step-note"></p>
+</section>
 
 <section id="list" class="sheet list" hidden>
   <button class="close" id="list-close" aria-label="Close">×</button>
