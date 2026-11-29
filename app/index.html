@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14171c">
+<title>Sightline · Cath Lab</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D view of a cardiac cath lab. Use the device list for a text version."></canvas>
+
+<header class="topbar">
+  <div class="brand"><strong>Sightline</strong><span>Cath lab · orientation only</span></div>
+  <button id="btn-info" class="icon" aria-label="About and rules">i</button>
+</header>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="here" class="here" hidden></div>
+
+<div id="intro" class="sheet intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <h1 id="intro-title">Before you go in</h1>
+  <p id="intro-body"></p>
+  <ul class="hints">
+    <li><b>Drag</b> to look around. <b>Pinch</b> to zoom.</li>
+    <li><b>Tap</b> a device to learn what it is.</li>
+    <li><b>Double-tap</b> the floor to stand there.</li>
+    <li>Turn on <b>Motion</b> to look by turning your phone.</li>
+  </ul>
+  <button id="btn-start" class="primary">Enter the room</button>
+</div>
+
+<section id="card" class="sheet card" hidden aria-live="polite">
+  <button class="close" id="card-close" aria-label="Close">×</button>
+  <h2 id="card-title"></h2>
+  <dl>
+    <dt>What it is</dt><dd id="card-what"></dd>
+    <dt>Who handles it</dt><dd id="card-who"></dd>
+    <dt>What you'll see</dt><dd id="card-see"></dd>
+    <dt>Where not to be</dt><dd id="card-dont"></dd>
+  </dl>
+  <p class="fine">Typical layout. Your host decides.</p>
+</section>
+
+<section id="layer-info" class="layer-info" hidden>
+  <div class="layer-head"><strong id="layer-title"></strong><button class="close" id="layer-close" aria-label="Hide explanation">×</button></div>
+  <p id="layer-rule"></p>
+  <ul id="layer-legend" class="legend"></ul>
+  <p id="layer-caption" class="fine"></p>
+</section>
+
+<section id="rad-panel" class="rad-panel" hidden>
+  <div class="presets" role="group" aria-label="C-arm view presets">
+    <button data-p="0,0">AP</button>
+    <button data-p="40,0">LAO</button>
+    <button data-p="-30,0">RAO</button>
+    <button data-p="0,30">Cranial</button>
+    <button data-p="0,-25">Caudal</button>
+    <button data-p="40,25">LAO cran</button>
+  </div>
+  <label>RAO <input id="rad-lao" type="range" min="-60" max="60" value="0" aria-label="RAO to LAO angle"> LAO <output id="rad-lao-v">0°</output></label>
+  <label>Caud <input id="rad-cran" type="range" min="-40" max="40" value="0" aria-label="Caudal to cranial angle"> Cran <output id="rad-cran-v">0°</output></label>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Imaging mode">
+      <button id="mode-fluoro" class="on">Fluoro</button><button id="mode-cine">Cine (recording)</button>
+    </div>
+    <select id="rad-slice" aria-label="Height slice">
+      <option value="all">All heights</option>
+      <option value="head">Head height</option>
+      <option value="chest">Chest height</option>
+      <option value="below">Below table</option>
+    </select>
+  </div>
+</section>
+
+<nav class="dock">
+  <div class="chips" role="group" aria-label="Layers">
+    <button id="chip-sterile" class="chip" aria-pressed="false"><span class="sw sw-sterile"></span>Sterile field</button>
+    <button id="chip-rad" class="chip" aria-pressed="false"><span class="sw sw-rad"></span>Radiation</button>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Viewpoint">
+      <button id="view-observer" class="on">Observer</button><button id="view-operator">Operator</button><button id="view-top">Top</button>
+    </div>
+    <button id="btn-motion" class="tool" aria-pressed="false">Motion</button>
+    <button id="btn-recenter" class="tool" hidden>Recenter</button>
+    <button id="btn-list" class="tool">List</button>
+  </div>
+</nav>
+
+<section id="list" class="sheet list" hidden>
+  <button class="close" id="list-close" aria-label="Close">×</button>
+  <h2>Devices in this room</h2>
+  <ul id="list-items"></ul>
+</section>
+
+<section id="settings" class="sheet" hidden>
+  <button class="close" id="settings-close" aria-label="Close">×</button>
+  <h2>About</h2>
+  <p id="about-body"></p>
+  <h3>Five rules for the day</h3>
+  <ol id="rules"></ol>
+  <h3>Motion</h3>
+  <label class="check"><input type="checkbox" id="vehicle-safe"> Vehicle-safe motion (left-right turning by touch only; use in a car, train or plane)</label>
+  <p class="fine">Build: <span id="build"></span></p>
+</section>
+
+<div id="err" class="err" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

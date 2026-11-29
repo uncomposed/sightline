@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room check</title>
+<style>html,body{margin:0;height:100%;background:#eef1f4;overflow:hidden}#hud{position:fixed;top:8px;left:8px;font:14px system-ui;background:#fffc;padding:6px 8px;border-radius:6px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="hud">LAO <input id="lao" type="range" min="-60" max="60" value="0"> CRAN <input id="cran" type="range" min="-40" max="40" value="0"> <span id="info"></span></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildCathLab } from '../src/room/cathlab.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f4');
+scene.add(new THREE.HemisphereLight('#ffffff', '#8890a0', 1.6));
+const sun = new THREE.DirectionalLight('#ffffff', 1.2); sun.position.set(3, 6, 4); scene.add(sun);
+const room = buildCathLab(); scene.add(room.group);
+const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 50);
+cam.position.set(1.9, 1.65, 2.4);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.copy(room.isocentre); ctl.update();
+const t = new THREE.Vector3(), d = new THREE.Vector3();
+function upd() { room.cArm.setAngles(+lao.value, +cran.value); room.cArm.getTubePosition(t); room.cArm.getDetectorPosition(d);
+  info.textContent = `tube ${t.toArray().map(v => v.toFixed(2))} det ${d.toArray().map(v => v.toFixed(2))}`; }
+lao.oninput = cran.oninput = upd; upd();
+const ray = new THREE.Raycaster(), p = new THREE.Vector2();
+renderer.domElement.addEventListener('click', e => { p.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(p, cam);
+  const hit = ray.intersectObjects(room.group.children, true).find(h => h.object.userData.cardId); if (hit) info.textContent = 'tapped: ' + hit.object.userData.cardId; });
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => renderer.render(scene, cam));
+</script></body></html>
