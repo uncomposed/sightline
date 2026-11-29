@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+spikes/procedural-lab/out/*.png
+.claude/worktrees/
