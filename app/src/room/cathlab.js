@@ -354,7 +354,7 @@ export function buildCathLab() {
     f.add(h);
     const cap = new THREE.Mesh(headGeo, mat(capColor));
     cap.position.y = 1.6;
-    cap.scale.set(1.05, 0.6, 1.05);
+    cap.scale.set(1.14, 0.78, 1.14);
     f.add(cap);
     peopleGroup.add(f);
     return f;
