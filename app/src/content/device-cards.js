@@ -87,3 +87,39 @@ export const DEVICE_CARDS = {
     dont: 'The patient must keep the leg still. Do not bump the table.',
   },
 };
+
+// Staff roles. `role` matches the `who` entries in procedure/femoral.js.
+export const PEOPLE_CARDS = {
+  operator: {
+    role: 'Operator',
+    title: 'Operator (interventional cardiologist)',
+    what: 'The doctor doing the procedure, standing at the patient\'s right side by the groin.',
+    who: 'Leads the team, makes the calls, and works the wires and catheters.',
+    see: 'Eyes on the screens, hands at the groin, calling out angles and runs.',
+    dont: 'Gowned and sterile once scrubbed. Never touch or brush past them; keep 30 cm (12 in) away.',
+  },
+  scrub: {
+    role: 'Scrub',
+    title: 'Scrub nurse or technologist',
+    what: 'The sterile assistant beside the operator, often a nurse or a cath lab technologist.',
+    who: 'Sets up the back table, passes and prepares devices, and flushes lines.',
+    see: 'Loading wires and catheters, wiping wires, prepping balloons and stents.',
+    dont: 'Gowned and sterile. Never hand them anything or reach across their space.',
+  },
+  circulator: {
+    role: 'Circulator',
+    title: 'Circulating nurse',
+    what: 'The non-sterile nurse who keeps the case supplied and looks after the patient\'s needs.',
+    who: 'Opens sterile packages onto the field, fetches devices, gives medicines, documents.',
+    see: 'Moving around the room, opening packages, checking in with the patient.',
+    dont: 'They are your best person to ask where to stand. Stay out of their walking path.',
+  },
+  recorder: {
+    role: 'Recorder',
+    title: 'Monitoring and recording technologist',
+    what: 'Often in the control room, watching the patient\'s numbers and keeping the case record.',
+    who: 'Records pressures, ECG and events, and logs devices and times.',
+    see: 'Behind the lead glass at the monitoring desk, talking over the intercom.',
+    dont: 'A good spot to watch from if your host allows it, out of the scatter.',
+  },
+};

@@ -21,7 +21,8 @@ const [devCards, linksMod, closeupMod, viewerMod] = await Promise.all([
 const statusMod = await optional('./procedure/femoral-status.js');
 const STATUS = statusMod.STATUS || {}, SEDATION = statusMod.SEDATION || {};
 const meter = lvl => lvl < 0 ? '' : '●'.repeat(lvl + 1) + '○'.repeat(3 - lvl);
-const CARDS = { ...(content.CARDS || {}), ...(devCards.DEVICE_CARDS || {}) };
+const PEOPLE_CARDS = devCards.PEOPLE_CARDS || {};
+const CARDS = { ...(content.CARDS || {}), ...(devCards.DEVICE_CARDS || {}), ...PEOPLE_CARDS };
 const LINKS = linksMod.LINKS || {};
 const CLOSEUPS = closeupMod.CLOSEUPS || {};
 const TOOL_IDS = ['micropuncture', 'sheath', 'wire', 'diag-catheter', 'guide-catheter', 'coronary-wire', 'balloon', 'inflation-device', 'stent', 'oct', 'closure'];
@@ -110,6 +111,11 @@ const ndc = new THREE.Vector2();
 const tappables = (room?.items || []).map(i => i.object);
 // Procedure devices and the patient are tappable too.
 for (const [id, g] of Object.entries(room?.stage?.devices || {})) { g.traverse(o => { o.userData.cardId = id; }); tappables.push(g); }
+// Staff figures: tap to see their role and what they're doing in this step.
+for (const [id, f] of Object.entries(room?.stage?.figures || {})) {
+  if (!PEOPLE_CARDS[id]) continue;
+  f.traverse(o => { o.userData.cardId = id; }); tappables.push(f);
+}
 for (const k of ['body', 'head', 'hair', 'sheet', 'hangR', 'hangL', 'window', 'prepR', 'prepL']) { const m = room?.stage?.patient?.[k]; if (m) m.userData.cardId = 'patient'; }
 function pick(pt) {
   ndc.set((pt.x / window.innerWidth) * 2 - 1, -(pt.y / window.innerHeight) * 2 + 1);
@@ -128,19 +134,33 @@ let viewer = null, openCardId = null;
 function renderNow(id) {
   const s = proc?.current, st = s && STATUS[s.id];
   const isPatient = id === 'patient' || id === 'patient-table';
+  const person = PEOPLE_CARDS[id];
   let text = null;
-  if (st) text = isPatient ? st.patient : st.equipment?.[id] || null;
+  if (person && s) text = personNow(id, s);
+  else if (st) text = isPatient ? st.patient : st.equipment?.[id] || null;
   $('card-now').hidden = !text;
   if (text) {
     $('card-now-step').textContent = `Right now · step ${proc.index + 1}: ${s.title}`;
     $('card-now-text').textContent = text;
     const lvl = SEDATION[st.sedation]?.level ?? -1;
-    $('card-now-meter').hidden = !isPatient || lvl < 0; $('card-now-meter').textContent = meter(lvl);
+    $('card-now-meter').hidden = !isPatient || !!person || lvl < 0; $('card-now-meter').textContent = meter(lvl);
     $('card-now-meter').setAttribute('aria-label', 'Sedation level ' + (lvl + 1) + ' of 4');
   }
   // patient: timeline of every step, tap to jump there
   const tl = $('card-timeline'); tl.textContent = '';
-  $('card-timeline-wrap').hidden = !(id === 'patient' && proc);
+  $('card-timeline-wrap').hidden = !((id === 'patient' || person) && proc);
+  if (person && proc) {
+    proc.states.forEach((x, i) => {
+      const li = document.createElement('li'); if (i === proc.index) li.className = 'cur';
+      const b = document.createElement('button');
+      const n = document.createElement('span'); n.className = 'n'; const ns = document.createElement('span'); ns.textContent = i + 1; n.append(ns);
+      const t = document.createElement('span'); t.textContent = x.title;
+      const l = document.createElement('span'); l.className = 'lvl'; l.textContent = personTag(id, x);
+      b.append(n, t, l); b.onclick = () => { proc.go(i); renderStep(); };
+      li.append(b); tl.append(li);
+    });
+    $('card-ga').textContent = '';
+  }
   if (id === 'patient' && proc) {
     proc.states.forEach((x, i) => {
       const li = document.createElement('li'); if (i === proc.index) li.className = 'cur';
@@ -154,6 +174,20 @@ function renderNow(id) {
     });
     $('card-ga').textContent = statusMod.GA_NOTE || '';
   }
+}
+// What a staff member is doing in step s, from the step's `who` list.
+function personNow(id, s) {
+  const role = PEOPLE_CARDS[id].role;
+  if ((id === 'operator' || id === 'scrub') && s.staff?.[id] !== 'gowned') {
+    const w = s.who?.find(x => x.role === role);
+    return w ? w.does : 'Not gowned yet; usually scrubbing in or getting ready outside the sterile area.';
+  }
+  const w = s.who?.find(x => x.role === role);
+  return w ? w.does : 'No special task in this step; watching and ready to help.';
+}
+function personTag(id, s) {
+  if (id === 'operator' || id === 'scrub') return s.staff?.[id] === 'gowned' ? 'Gowned' : 'Not gowned';
+  return s.who?.some(x => x.role === PEOPLE_CARDS[id].role) ? 'Task' : 'Watching';
 }
 function showCard(id) {
   const c = CARDS[id]; if (!c) return;
