@@ -13,7 +13,18 @@ const [{ buildCathLab }, sterileMod, radMod, content, procEngine, femoral] = awa
   load('./room/cathlab.js'), load('./layers/sterile.js'), load('./layers/radiation.js'), load('./content/cards.js'),
   load('./procedure/engine.js'), load('./procedure/femoral.js'),
 ]);
-const CARDS = content.CARDS || {};
+// Optional extras: missing ones just mean fewer details on cards.
+async function optional(path) { try { return await import(path); } catch (err) { console.warn('optional', path, err.message); return {}; } }
+const [devCards, linksMod, closeupMod, viewerMod] = await Promise.all([
+  optional('./content/device-cards.js'), optional('./content/links.js'), optional('./devices/closeups.js'), optional('./devices/viewer.js'),
+]);
+const statusMod = await optional('./procedure/femoral-status.js');
+const STATUS = statusMod.STATUS || {}, SEDATION = statusMod.SEDATION || {};
+const meter = lvl => lvl < 0 ? '' : '●'.repeat(lvl + 1) + '○'.repeat(3 - lvl);
+const CARDS = { ...(content.CARDS || {}), ...(devCards.DEVICE_CARDS || {}) };
+const LINKS = linksMod.LINKS || {};
+const CLOSEUPS = closeupMod.CLOSEUPS || {};
+const TOOL_IDS = ['micropuncture', 'sheath', 'wire', 'diag-catheter', 'guide-catheter', 'coronary-wire', 'balloon', 'inflation-device', 'stent', 'oct', 'closure'];
 const LAYER_TEXT = content.LAYER_TEXT || {};
 const FIVE_RULES = content.FIVE_RULES || [];
 
@@ -97,24 +108,87 @@ renderer.setAnimationLoop(() => {
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const tappables = (room?.items || []).map(i => i.object);
+// Procedure devices and the patient are tappable too.
+for (const [id, g] of Object.entries(room?.stage?.devices || {})) { g.traverse(o => { o.userData.cardId = id; }); tappables.push(g); }
+for (const k of ['body', 'head', 'hair', 'sheet', 'hangR', 'hangL', 'window', 'prepR', 'prepL']) { const m = room?.stage?.patient?.[k]; if (m) m.userData.cardId = 'patient'; }
 function pick(pt) {
   ndc.set((pt.x / window.innerWidth) * 2 - 1, -(pt.y / window.innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(tappables, true);
   for (const h of hits) {
+    if (!h.object.visible || !isShown(h.object)) continue;
     let o = h.object; while (o && !o.userData.cardId) o = o.parent;
     if (o) return o.userData.cardId;
   }
   return null;
 }
+function isShown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
+let viewer = null, openCardId = null;
+// "Right now" box: what this patient or machine is doing in the current procedure step.
+function renderNow(id) {
+  const s = proc?.current, st = s && STATUS[s.id];
+  const isPatient = id === 'patient' || id === 'patient-table';
+  let text = null;
+  if (st) text = isPatient ? st.patient : st.equipment?.[id] || null;
+  $('card-now').hidden = !text;
+  if (text) {
+    $('card-now-step').textContent = `Right now · step ${proc.index + 1}: ${s.title}`;
+    $('card-now-text').textContent = text;
+    const lvl = SEDATION[st.sedation]?.level ?? -1;
+    $('card-now-meter').hidden = !isPatient || lvl < 0; $('card-now-meter').textContent = meter(lvl);
+    $('card-now-meter').setAttribute('aria-label', 'Sedation level ' + (lvl + 1) + ' of 4');
+  }
+  // patient: timeline of every step, tap to jump there
+  const tl = $('card-timeline'); tl.textContent = '';
+  $('card-timeline-wrap').hidden = !(id === 'patient' && proc);
+  if (id === 'patient' && proc) {
+    proc.states.forEach((x, i) => {
+      const li = document.createElement('li'); if (i === proc.index) li.className = 'cur';
+      const b = document.createElement('button');
+      const n = document.createElement('span'); n.className = 'n'; const ns = document.createElement('span'); ns.textContent = i + 1; n.append(ns);
+      const t = document.createElement('span'); t.textContent = x.title;
+      const l = document.createElement('span'); l.className = 'lvl'; const sd = SEDATION[STATUS[x.id]?.sedation];
+      l.textContent = sd ? `${sd.label} ${meter(sd.level)}` : '';
+      b.append(n, t, l); b.onclick = () => { proc.go(i); renderStep(); };
+      li.append(b); tl.append(li);
+    });
+    $('card-ga').textContent = statusMod.GA_NOTE || '';
+  }
+}
 function showCard(id) {
   const c = CARDS[id]; if (!c) return;
+  openCardId = id; renderNow(id);
   $('card-title').textContent = c.title; $('card-what').textContent = c.what; $('card-who').textContent = c.who;
   $('card-see').textContent = c.see; $('card-dont').textContent = c.dont;
-  $('card').hidden = false; $('list').hidden = true;
+  $('card').hidden = false; $('list').hidden = true; $('step-sheet').hidden = true;
+  $('card').scrollTop = 0;
+  // close-up
+  const cu = CLOSEUPS[id];
+  $('card-closeup').hidden = !cu;
+  if (cu && viewerMod.createCloseupViewer) {
+    try {
+      viewer ??= viewerMod.createCloseupViewer($('closeup-canvas'));
+      viewer.show(cu.build); $('closeup-size').textContent = [cu.size, 'Drag to turn.'].filter(Boolean).join(' · ');
+    } catch (e) { console.error(e); $('card-closeup').hidden = true; }
+  } else viewer?.hide();
+  // parts
+  const parts = cu?.parts || []; $('card-parts-wrap').hidden = !parts.length;
+  const pl = $('card-parts'); pl.textContent = '';
+  parts.forEach(p => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = p.name + ': '; li.append(b, document.createTextNode(p.note)); pl.append(li); });
+  // links
+  const links = (LINKS[id] || []).filter(l => /^https:\/\//.test(l.url));
+  $('card-links-wrap').hidden = !links.length;
+  const ll = $('card-links'); ll.textContent = '';
+  links.forEach(l => {
+    const li = document.createElement('li'); const a = document.createElement('a');
+    a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    const t = document.createElement('span'); t.textContent = l.label;
+    const src = document.createElement('span'); src.className = 'src'; src.textContent = l.source;
+    a.append(t, src); li.append(a); ll.append(li);
+  });
 }
-look.on('tap', pt => { const id = pick(pt); if (id) showCard(id); else $('card').hidden = true; });
-$('card-close').onclick = () => { $('card').hidden = true; };
+look.on('tap', pt => { const id = pick(pt); if (id) showCard(id); else { $('card').hidden = true; viewer?.hide(); } });
+$('card-close').onclick = () => { $('card').hidden = true; openCardId = null; viewer?.hide(); };
 
 // ---------- double tap: stand there ----------
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -230,6 +304,10 @@ const list = $('list-items');
   };
   li.append(b); list.append(li);
 });
+TOOL_IDS.filter(id => CARDS[id]).forEach(id => {
+  const li = document.createElement('li'); const b = document.createElement('button'); b.textContent = CARDS[id].title;
+  b.onclick = () => showCard(id); li.append(b); $('list-tools').append(li);
+});
 $('btn-list').onclick = () => { $('list').hidden = !$('list').hidden; $('card').hidden = true; };
 $('list-close').onclick = () => { $('list').hidden = true; };
 $('btn-info').onclick = () => { $('settings').hidden = false; };
@@ -256,8 +334,13 @@ function renderStep() {
   (s.who || []).forEach(w => { const li = document.createElement('li'); const r = document.createElement('b'); r.textContent = w.role + ': '; li.append(r, document.createTextNode(w.does)); ul.append(li); });
   $('step-xray').textContent = s.beam === 'off' ? 'Off.' : s.beam === 'cine' ? 'On: cine (recording). More scatter than fluoro.' : 'On: fluoro (live view).';
   $('step-note').textContent = femoral.PROCEDURE.note || '';
+  const tc = $('step-tools'); tc.textContent = '';
+  const tools = (s.devices || []).filter(d => CARDS[d]);
+  $('step-tools-h').hidden = !tools.length; tc.hidden = !tools.length;
+  tools.forEach(d => { const b = document.createElement('button'); b.textContent = CARDS[d].title; b.onclick = () => showCard(d); tc.append(b); });
   rad?.setVisible(layerState.radiation && beamOn());
   updateHere();
+  if (openCardId && !$('card').hidden) renderNow(openCardId);
 }
 if (procEngine.createProcedure && femoral.PROCEDURE && room?.stage) {
   try {

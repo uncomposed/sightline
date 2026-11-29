@@ -91,3 +91,27 @@ select { min-height: 34px; border-radius: 17px; background: var(--panel); color:
 .beam-badge.cine { background: var(--orange); }
 .beam-badge::before { content: "☢ "; }
 .who { margin: 0; padding-left: 18px; } .who b { color: var(--ink); }
+
+.closeup { margin: 4px 0 6px; } .closeup canvas { width: 100%; height: 200px; display: block; border-radius: 12px;
+  background: radial-gradient(circle at 50% 40%, #2b3440, #161a20); }
+.closeup figcaption { color: var(--quiet); font-size: 12px; margin-top: 4px; }
+.parts, .links { margin: 0; padding-left: 0; list-style: none; }
+.parts li { margin: 4px 0; } .parts b { color: var(--ink); }
+.links li { margin: 2px 0; } .links a { display: flex; gap: 8px; align-items: center; min-height: 40px; color: var(--sky); text-decoration: none; }
+.links a:hover span:first-child { text-decoration: underline; }
+.src { flex: none; font-size: 11px; color: var(--quiet); border: 1px solid var(--line); border-radius: 8px; padding: 1px 6px; }
+.tool-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-chips button { min-height: 34px; border-radius: 17px; border: 1px solid #CC79A7; background: rgba(204,121,167,0.15); padding: 0 10px; font-size: 13px; }
+
+.now { border: 1px solid var(--sky); background: rgba(86,180,233,0.12); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
+.now-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--quiet); text-transform: uppercase; letter-spacing: .04em; }
+.now p { margin: 4px 0 0; }
+.meter { letter-spacing: 2px; color: var(--ink); text-transform: none; }
+.timeline { margin: 0; padding: 0; list-style: none; }
+.timeline button { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; text-align: left;
+  min-height: 40px; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 4px 2px; font-size: 13px; }
+.timeline .n { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.timeline .lvl { color: var(--quiet); white-space: nowrap; }
+.timeline li.cur button { background: rgba(86,180,233,0.18); font-weight: 600; }
+.timeline li.cur .n::before { content: "▶"; color: var(--sky); }
+.timeline li.cur .n span { display: none; }

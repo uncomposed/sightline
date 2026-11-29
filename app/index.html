@@ -7,7 +7,10 @@
 <title>Sightline · Cath Lab</title>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
 </script>
 </head>
 <body>
@@ -37,12 +40,25 @@
 <section id="card" class="sheet card" hidden aria-live="polite">
   <button class="close" id="card-close" aria-label="Close">×</button>
   <h2 id="card-title"></h2>
+  <div id="card-now" class="now" hidden>
+    <div class="now-head"><span id="card-now-step"></span><span id="card-now-meter" class="meter" hidden></span></div>
+    <p id="card-now-text"></p>
+  </div>
+  <figure id="card-closeup" class="closeup" hidden>
+    <canvas id="closeup-canvas" aria-label="Rotatable close-up of this device. Drag to turn it."></canvas>
+    <figcaption id="closeup-size"></figcaption>
+  </figure>
   <dl>
     <dt>What it is</dt><dd id="card-what"></dd>
     <dt>Who handles it</dt><dd id="card-who"></dd>
     <dt>What you'll see</dt><dd id="card-see"></dd>
     <dt>Where not to be</dt><dd id="card-dont"></dd>
   </dl>
+  <div id="card-timeline-wrap" hidden><h3>Through the case</h3><ol id="card-timeline" class="timeline"></ol>
+    <p class="fine" id="card-ga"></p></div>
+  <div id="card-parts-wrap" hidden><h3>Parts</h3><ul id="card-parts" class="parts"></ul></div>
+  <div id="card-links-wrap" hidden><h3>Learn more</h3><ul id="card-links" class="links"></ul>
+    <p class="fine">Outside sites. Sightline doesn't teach how to do procedures; these do it better.</p></div>
   <p class="fine">Typical layout. Your host decides.</p>
 </section>
 
@@ -108,6 +124,7 @@
     <dt>Who does what</dt><dd><ul id="step-who" class="who"></ul></dd>
     <dt>Where to be</dt><dd id="step-where"></dd>
     <dt>X-ray</dt><dd id="step-xray"></dd>
+    <dt id="step-tools-h">Tools in use</dt><dd><div id="step-tools" class="tool-chips"></div></dd>
   </dl>
   <p class="fine" id="step-note"></p>
 </section>
@@ -116,6 +133,8 @@
   <button class="close" id="list-close" aria-label="Close">×</button>
   <h2>Devices in this room</h2>
   <ul id="list-items"></ul>
+  <h3>Tools used in the procedure</h3>
+  <ul id="list-tools"></ul>
 </section>
 
 <section id="settings" class="sheet" hidden>
