@@ -6,18 +6,26 @@ First room: a single-plane cardiac cath lab.
 
 Orientation only. Not medical advice, not training to perform anything, and your host's instructions override this app.
 
+## Try it
+
+Live at https://sightline.proximitytoprogress.com (GitHub Pages, published from `main`). Phone motion works there because it's HTTPS.
+
 ## Run locally
 
 No build step. Serve the `app/` folder over HTTP:
 
     python3 -m http.server 8080 -d app
 
-Phone motion sensors need HTTPS, so test gyro on the published link.
+Phone motion sensors need HTTPS, so test gyro on the live link.
 
 ## Heavy files
 
-Raw models, renders and generator caches live outside the repo on `/Volumes/SlawBulk/sightline/`.
+Raw models, renders and generator caches stay out of the repo, on an external drive.
 
 ## Status words
 
 `implemented` (code exists), `verified` (ran and was checked), `human_validated` (only the owner sets this).
+
+## License
+
+Code: MIT (`LICENSE`). Written content: CC BY 4.0 (`LICENSE-CONTENT.md`).
