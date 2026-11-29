@@ -1,6 +1,7 @@
 // Sightline: procedural cardiac cath lab (flat, matte, low-poly).
 // Coordinates and conventions: see ../CONTRACT.md.
 import * as THREE from 'three';
+import { closureParts } from '../devices/closeups.js';
 
 const DEG = Math.PI / 180;
 
@@ -415,8 +416,13 @@ export function buildCathLab() {
     const stent = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.065, 10, 3, true), new THREE.MeshLambertMaterial({ color: C.steel, wireframe: true }));
     onWire(stent, 0.45);
     const oct = tube([heart, new THREE.Vector3(-0.03, 1.3, -0.37), new THREE.Vector3(-0.08, 1.29, -0.29)], 0.006, mat(C.gownLight));
-    const plug = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.07), mat(C.machine));
-    plug.position.copy(groin).add(new THREE.Vector3(0, 0.0, 0.02));
+    // Closure device: the same model as its close-up, about 18 cm long, entering along the sheath's line.
+    // Its +Y axis points into the body; the plug sits at the skin, the handle angles out toward the feet.
+    const plug = new THREE.Group();
+    const parts = closureParts(); parts.position.y = -3.9; plug.add(parts);
+    plug.scale.setScalar(0.18 / 4.3);
+    plug.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -0.45, -0.89).normalize());
+    plug.position.copy(groin).add(new THREE.Vector3(0, 0.02, 0.02));
     stage.devices = {
       sheath: mk('sheath', sh, hub, arm), wire: mk('wire', wire), 'diag-catheter': mk('diag-catheter', cath, ext.clone()),
       'guide-catheter': mk('guide-catheter', guide, ext), 'coronary-wire': mk('coronary-wire', cwire),

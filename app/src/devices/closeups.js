@@ -383,7 +383,9 @@ function buildOct() {
   return fit(group(g));
 }
 
-function buildClosure() {
+// Closure device parts along +Y: handle at y=0, anchor tip at y=4.25 (model units).
+// Shared with the room scene (room/cathlab.js), which scales and aims it at the groin.
+export function closureParts() {
   const g = new THREE.Group();
   // handle
   g.add(lathe([[0, 0], [0.22, 0], [0.26, 0.15], [0.26, 0.9], [0.2, 1.1], [0.12, 1.25], [0.1, 1.4], [0, 1.4]], M.blue, 24));
@@ -399,6 +401,11 @@ function buildClosure() {
   const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.14), M.anchor);
   anchor.position.set(0, 4.25, 0);
   g.add(anchor);
+  return g;
+}
+
+function buildClosure() {
+  const g = closureParts();
   g.rotation.set(0.3, 0, -0.85);
   return fit(group(g));
 }
