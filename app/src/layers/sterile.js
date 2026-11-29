@@ -1,5 +1,5 @@
 // Sterile field layer: what is sterile, the 12 in (30 cm) keep-away margin,
-// and the non-sterile area behind the anesthesia drape.
+// and the non-sterile area at the head end.
 // Colour is always backed by a pattern (hatch / dash / dot) and a text label.
 import * as THREE from 'three';
 
@@ -11,7 +11,7 @@ const MARGIN = 0.3; // 12 inches
 // Geometry from the task brief / CONTRACT.md
 const TABLE_FIELD = { x0: -0.45, x1: 0.45, z0: -1.0, z1: 1.05, y: 0.99 }; // draped area
 const BACK_TABLE = { cx: 0, cz: 1.9, w: 1.2, d: 0.6, y: 0.95 };
-const DRAPE_LINE_Z = -1.1; // anesthesia drape; head side of this is not sterile
+const DRAPE_LINE_Z = -1.1; // head end of the field; head side of this is not sterile
 const PERSON_R = 0.3; // floor footprint radius of a scrubbed person
 
 const DEFAULT_STERILE_PEOPLE = [
@@ -237,7 +237,7 @@ export function createSterileLayer(room) {
   }
 
   // 3. Keep-away margin: orange dashed outline 0.3 m outside the field footprint.
-  // Head edge stops at the anesthesia drape line (behind it is a separate, non-sterile area).
+  // Head edge stops at the head end of the field (beyond it is a separate, non-sterile area).
   const orangeDash = dashTexture(ORANGE);
   const mx0 = tf.x0 - MARGIN, mx1 = tf.x1 + MARGIN;
   const bmx0 = bx0 - MARGIN, bmx1 = bx1 + MARGIN;
@@ -257,7 +257,7 @@ export function createSterileLayer(room) {
     group.add(tag(ribbon(circlePoints(p.position.x, p.position.z, PERSON_R + MARGIN), 0.02, 0.06, orangeDash), 'person:' + p.id));
   }
 
-  // 4. Non-sterile area behind the anesthesia drape (head end), grey dots + dotted edge.
+  // 4. Non-sterile area at the head end, grey dots + dotted edge.
   const nz0 = -2.4, nz1 = DRAPE_LINE_Z;
   const nx0 = -1.1, nx1 = 1.1;
   group.add(tag(flatRect(dots, nx0, nx1, nz0, nz1, 0.008, 0.2), 'table'));
@@ -280,7 +280,7 @@ export function createSterileLayer(room) {
   lKeepBack.position.set(bmx1 + 0.1, 0.45, bz1 + MARGIN);
   group.add(tag(lKeepBack, 'back'));
 
-  const lNot = label('Not sterile: behind the drape', { border: GREY });
+  const lNot = label('Not sterile: head end', { border: GREY });
   lNot.position.set(0, 1.35, (nz0 + nz1) / 2);
   group.add(tag(lNot, 'table'));
 
@@ -306,7 +306,7 @@ export function createSterileLayer(room) {
   const legend = [
     { label: 'Sterile field and scrubbed staff', swatch: BLUE, pattern: 'hatch' },
     { label: 'Keep-away margin, 12 in (30 cm)', swatch: ORANGE, pattern: 'dash' },
-    { label: 'Not sterile: behind the drape', swatch: GREY, pattern: 'dot' },
+    { label: 'Not sterile: head end', swatch: GREY, pattern: 'dot' },
   ];
 
   return { group, setVisible, setParts, legend };

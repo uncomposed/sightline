@@ -304,14 +304,9 @@ export function buildCathLab() {
     box(g, 0.01, 0.1, 0.18, screenMat, x + 0.2, 1.11, z - 0.1);
   }
 
-  // ===== Anaesthesia area (head end; ether screen bar at z ~ -1.1) =====
+  // ===== Anaesthesia/sedation area (head end; no drape screen: cath labs rarely use one) =====
   {
     const g = item('anesthesia-area');
-    // ether screen: bar across the table with drape hanging
-    box(g, 0.03, 0.55, 0.03, mat(C.steel), -0.34, 1.22, -1.1);
-    box(g, 0.03, 0.55, 0.03, mat(C.steel), 0.34, 1.22, -1.1);
-    box(g, 0.74, 0.03, 0.03, mat(C.steel), 0, 1.5, -1.1);
-    box(g, 0.7, 0.4, 0.01, mat(C.drape), 0, 1.3, -1.09);
     // anaesthesia cart + monitor pole, head-end patient's right
     const x = -1.05, z = -1.75;
     box(g, 0.6, 1.0, 0.5, mat(C.machine), x, 0.55, z);

@@ -85,10 +85,10 @@ export const CARDS = {
   },
   'anesthesia-area': {
     title: 'Anesthesia or sedation area',
-    what: 'The head end, behind the drape, where the patient\'s airway and vital signs are watched.',
+    what: 'The head end of the table, where the patient\'s airway and vital signs are watched.',
     who: 'Anesthesia or sedation provider, when present; otherwise a nurse.',
     see: 'Someone watching the patient\'s face, breathing and monitors.',
-    dont: 'Behind the drape is not sterile, but it is a work area. Stand only where told.',
+    dont: 'The head end is not sterile, but it is a work area. Stand only where told.',
   },
   'control-room-window': {
     title: 'Control room',
@@ -117,7 +117,7 @@ export const LAYER_TEXT = {
     rule:
       'Keep at least 12 inches (30 cm) away. Never reach over it or turn your back to it. If unsure, assume sterile.',
     caption:
-      'Blue hatch: the sterile field and scrubbed staff. Orange dashes: keep-away margin. Grey dots: behind the drape, not sterile. ' +
+      'Blue hatch: the sterile field and scrubbed staff. Orange dashes: keep-away margin. Grey dots: head end, not sterile. ' +
       LOCAL,
   },
   radiation: {

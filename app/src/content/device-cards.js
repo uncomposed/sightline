@@ -6,7 +6,7 @@ export const DEVICE_CARDS = {
     title: 'The patient (femoral PCI)',
     what: 'Awake or lightly sedated, lying flat. Catheters go in at the right groin to reach the heart.',
     who: 'Everyone. The sedation nurse watches comfort and vital signs; the operator works at the groin.',
-    see: 'Monitoring leads, oxygen, a drape tent near the face, and quiet talk with the team.',
+    see: 'Monitoring leads, oxygen, the face left uncovered, and quiet talk with the team.',
     dont: 'Stay out of the sterile field. Ask before talking to the patient; follow your host.',
   },
   micropuncture: {
