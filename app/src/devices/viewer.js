@@ -13,7 +13,7 @@ export function createCloseupViewer(canvas) {
   const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(2, 3, 4); scene.add(key);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.6));
   const camera = new THREE.PerspectiveCamera(35, 2, 0.01, 50);
-  camera.position.set(0, 0.4, 4.2); camera.lookAt(0, 0, 0);
+  camera.position.set(0, 0.5, 5.2); camera.lookAt(0, 0, 0);
 
   const pivot = new THREE.Group(); scene.add(pivot);
   let model = null, running = false, auto = true, yaw = 0.6, pitch = 0.25, drag = null, lastT = 0;
@@ -53,7 +53,7 @@ export function createCloseupViewer(canvas) {
       const sphere = box.getBoundingSphere(new THREE.Sphere());
       model.position.sub(sphere.center);
       const holder = new THREE.Group(); holder.add(model);
-      holder.scale.setScalar(1.25 / (sphere.radius || 1));
+      holder.scale.setScalar(1.9 / (sphere.radius || 1));
       model = holder; pivot.add(model);
       auto = true; yaw = 0.6; pitch = 0.25;
       size();
