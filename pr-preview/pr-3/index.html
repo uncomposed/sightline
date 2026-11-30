@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14171c">
+<title>Sightline · Cath Lab</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="3D view of a cardiac cath lab. Use the device list for a text version."></canvas>
+
+<header class="topbar">
+  <div class="brand"><strong>Sightline</strong><span>Cath lab · orientation only</span></div>
+  <div class="top-actions">
+    <a id="btn-feedback" class="pill" href="https://github.com/uncomposed/sightline/issues/new/choose" target="_blank" rel="noopener">Feedback</a>
+    <button id="btn-info" class="icon" aria-label="About and rules">i</button>
+  </div>
+</header>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="here" class="here" hidden></div>
+
+<div id="intro" class="sheet intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <h1 id="intro-title">Before you go in</h1>
+  <p id="intro-body"></p>
+  <ul class="hints">
+    <li><b>Drag</b> to look around. <b>Pinch</b> to zoom.</li>
+    <li>Use <b>‹ ›</b> to step through a procedure, from empty room to closure.</li>
+    <li><b>Tap</b> a device to learn what it is.</li>
+    <li><b>Double-tap</b> the floor to stand there.</li>
+    <li>Turn on <b>Motion</b> to look by turning your phone.</li>
+  </ul>
+  <button id="btn-start" class="primary">Enter the room</button>
+</div>
+
+<section id="card" class="sheet card" hidden aria-live="polite">
+  <button class="close" id="card-close" aria-label="Close">×</button>
+  <h2 id="card-title"></h2>
+  <div id="card-now" class="now" hidden>
+    <div class="now-head"><span id="card-now-step"></span><span id="card-now-meter" class="meter" hidden></span></div>
+    <p id="card-now-text"></p>
+    <button id="card-now-open" class="linkish">Open this step in full ›</button>
+  </div>
+  <figure id="card-closeup" class="closeup" hidden>
+    <canvas id="closeup-canvas" aria-label="Rotatable close-up of this device. Drag to turn it."></canvas>
+    <figcaption id="closeup-size"></figcaption>
+  </figure>
+  <dl>
+    <dt>What it is</dt><dd id="card-what"></dd>
+    <dt>Who handles it</dt><dd id="card-who"></dd>
+    <dt>What you'll see</dt><dd id="card-see"></dd>
+    <dt>Where not to be</dt><dd id="card-dont"></dd>
+  </dl>
+  <div id="card-timeline-wrap" hidden><h3>Through the case</h3><ol id="card-timeline" class="timeline"></ol>
+    <p class="fine" id="card-ga"></p></div>
+  <div id="card-parts-wrap" hidden><h3>Parts</h3><ul id="card-parts" class="parts"></ul></div>
+  <div id="card-links-wrap" hidden><h3>Learn more</h3><ul id="card-links" class="links"></ul>
+    <p class="fine">Outside sites. Sightline doesn't teach how to do procedures; these do it better.</p></div>
+  <p class="fine">Typical layout. Your host decides.</p>
+</section>
+
+<section id="layer-info" class="layer-info" hidden>
+  <div class="layer-head"><strong id="layer-title"></strong><button class="close" id="layer-close" aria-label="Hide explanation">×</button></div>
+  <p id="layer-rule"></p>
+  <ul id="layer-legend" class="legend"></ul>
+  <p id="layer-caption" class="fine"></p>
+</section>
+
+<section id="rad-panel" class="rad-panel" hidden>
+  <div class="presets" role="group" aria-label="C-arm view presets">
+    <button data-p="0,0">AP</button>
+    <button data-p="40,0">LAO</button>
+    <button data-p="-30,0">RAO</button>
+    <button data-p="0,30">Cranial</button>
+    <button data-p="0,-25">Caudal</button>
+    <button data-p="40,25">LAO cran</button>
+  </div>
+  <label>RAO <input id="rad-lao" type="range" min="-60" max="60" value="0" aria-label="RAO to LAO angle"> LAO <output id="rad-lao-v">0°</output></label>
+  <label>Caud <input id="rad-cran" type="range" min="-40" max="40" value="0" aria-label="Caudal to cranial angle"> Cran <output id="rad-cran-v">0°</output></label>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Imaging mode">
+      <button id="mode-fluoro" class="on">Fluoro</button><button id="mode-cine">Cine (recording)</button>
+    </div>
+    <select id="rad-slice" aria-label="Height slice">
+      <option value="all">All heights</option>
+      <option value="head">Head height</option>
+      <option value="chest">Chest height</option>
+      <option value="below">Below table</option>
+    </select>
+  </div>
+</section>
+
+<nav class="dock">
+  <div class="stepper" id="stepper" hidden>
+    <button id="step-prev" class="step-arrow" aria-label="Previous step">‹</button>
+    <button id="step-mid" class="step-mid" aria-label="Show details for this step">
+      <span class="step-top"><span class="step-icon" aria-hidden="true">☰</span><span id="step-count"></span><strong id="step-title"></strong><span id="step-beam" class="beam-badge" hidden></span></span>
+      <span id="step-short" class="step-short"></span>
+    </button>
+    <button id="step-next" class="step-arrow" aria-label="Next step">›</button>
+  </div>
+  <div class="viewsw" role="group" aria-label="View">
+    <button id="vs-main" class="vs-main">
+      <span id="vs-sw" class="sw sw-room" aria-hidden="true"></span>
+      <span class="vs-text"><span class="vs-label">View <span id="vs-count"></span></span><strong id="vs-cur">Room</strong></span>
+      <span class="vs-next" aria-hidden="true">Next: <span id="vs-next"></span> ›</span>
+    </button>
+    <button id="vs-menu" class="vs-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="vs-list" aria-label="All views">▾</button>
+    <div id="vs-list" class="vs-list" role="menu" aria-label="All views" hidden></div>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Viewpoint">
+      <button id="view-observer" class="on">Observer</button><button id="view-operator">Operator</button><button id="view-top">Top</button>
+    </div>
+    <button id="btn-motion" class="tool" aria-pressed="false">Motion</button>
+    <button id="btn-recenter" class="tool" hidden>Recenter</button>
+    <button id="btn-list" class="tool">List</button>
+  </div>
+</nav>
+
+<section id="step-sheet" class="sheet card" hidden aria-live="polite">
+  <button class="close" id="step-close" aria-label="Close">×</button>
+  <h2 id="step-sheet-title"></h2>
+  <button id="step-jump" class="linkish">All steps ↓</button>
+  <dl>
+    <dt>What's happening</dt><dd id="step-happening"></dd>
+    <dt>Who's involved</dt><dd><ul id="step-who" class="who"></ul></dd>
+    <dt>Where to be</dt><dd id="step-where"></dd>
+    <dt>X-ray</dt><dd id="step-xray"></dd>
+    <dt id="step-tools-h">Tools in use</dt><dd><div id="step-tools" class="tool-chips"></div></dd>
+  </dl>
+  <h3 id="step-all-h">All steps</h3>
+  <ol id="step-all" class="timeline"></ol>
+  <p class="fine" id="step-note"></p>
+</section>
+
+<section id="list" class="sheet list" hidden>
+  <button class="close" id="list-close" aria-label="Close">×</button>
+  <h2>Devices in this room</h2>
+  <ul id="list-items"></ul>
+  <h3>Tools used in the procedure</h3>
+  <ul id="list-tools"></ul>
+</section>
+
+<section id="settings" class="sheet" hidden>
+  <button class="close" id="settings-close" aria-label="Close">×</button>
+  <h2>About</h2>
+  <p id="about-body"></p>
+  <h3>Five rules for the day</h3>
+  <ol id="rules"></ol>
+  <h3>Motion</h3>
+  <label class="check"><input type="checkbox" id="vehicle-safe"> Vehicle-safe motion (left-right turning by touch only; use in a car, train or plane)</label>
+  <h3>Feedback</h3>
+  <p>Something look wrong, or have an idea? Tap <b>Feedback</b> at the top. It opens a short form on GitHub (a free account is needed) with your current step and view filled in.</p>
+  <p class="fine">Build: <span id="build"></span></p>
+</section>
+
+<div id="err" class="err" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
