@@ -1,5 +1,7 @@
 name: Publish to GitHub Pages
 
+# The live site is the root of the gh-pages branch. PR previews live in
+# gh-pages/pr-preview/ (see preview.yml) and are left alone here.
 on:
   push:
     branches: [main]
@@ -7,20 +9,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: gh-pages
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,9 +27,9 @@ jobs:
         run: for f in $(find app/src -name '*.js'); do node --check "$f" || exit 1; done
       - name: Leave out the dev harness
         run: rm -rf app/dev
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
-          path: app
-      - id: deployment
-        uses: actions/deploy-pages@v5
+          folder: app
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false

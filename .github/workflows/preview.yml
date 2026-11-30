@@ -1,0 +1,40 @@
+name: PR preview
+
+# Every pull request from a branch in this repo gets its own preview link,
+# posted as a comment on the PR. The preview is removed when the PR closes.
+# PRs from forks are not previewed (they can't write to this repo).
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        if: github.event.action != 'closed'
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        if: github.event.action != 'closed'
+        run: for f in $(find app/src -name '*.js'); do node --check "$f" || exit 1; done
+      - name: Leave out the dev harness and domain file
+        if: github.event.action != 'closed'
+        run: rm -rf app/dev app/CNAME
+      - uses: rossjrw/pr-preview-action@v1.8.2
+        with:
+          source-dir: app
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          pages-base-url: sightline.proximitytoprogress.com
+          action: ${{ github.event.action == 'closed' && 'remove' || 'deploy' }}

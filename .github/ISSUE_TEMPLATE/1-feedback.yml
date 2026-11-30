@@ -1,0 +1,43 @@
+name: Something looks wrong or confusing
+description: A problem you saw, or something that didn't make sense.
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Sightline. Plain words are perfect; there's no wrong way to fill this in.
+        If you used the **Feedback** button in the app, the first two boxes are already filled in.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+      placeholder: "The balloon looks like it's sideways on the wire."
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where were you in the app?
+      description: The step, the view, or what you had tapped.
+      placeholder: "Step 9, Sterile field view"
+  - type: dropdown
+    id: device
+    attributes:
+      label: What were you using?
+      options:
+        - Phone
+        - Tablet
+        - Computer
+        - Not sure
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Drag a picture in here, or paste one.
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Filled in by the app. Leave it as it is.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createLook } from './look.js';
 
-const BUILD = 'mvp-3 views · 2026-11-29';
+const BUILD = 'mvp-4 feedback · 2026-11-29';
 const $ = id => document.getElementById(id);
 const showErr = msg => { const e = $('err'); e.textContent = 'Something broke: ' + msg; e.hidden = false; };
 window.addEventListener('error', e => showErr(e.message));
@@ -427,6 +427,20 @@ $('about-body').textContent = $('intro-body').textContent;
 FIVE_RULES.forEach(r => { const li = document.createElement('li'); li.textContent = r; $('rules').append(li); });
 $('build').textContent = BUILD;
 $('btn-start').onclick = () => { $('intro').hidden = true; };
+
+// Feedback opens a GitHub issue form with where you are filled in.
+// A preview build (under /pr-preview/pr-N/) says which PR it came from.
+function feedbackUrl() {
+  const where = [];
+  if (proc?.current) where.push(`Step ${proc.index + 1}: ${proc.current.title}`);
+  where.push(`${VIEW_DEFS[viewIdx]?.name || 'Room'} view`);
+  if (openCardId && !$('card').hidden) where.push(`card: ${$('card-title').textContent}`);
+  const pr = location.pathname.match(/pr-preview\/pr-(\d+)/);
+  const build = BUILD + (pr ? ` · preview of PR #${pr[1]}` : '');
+  const q = new URLSearchParams({ template: '1-feedback.yml', where: where.join(' · '), build });
+  return `https://github.com/uncomposed/sightline/issues/new?${q}`;
+}
+$('btn-feedback').addEventListener('click', e => { e.currentTarget.href = feedbackUrl(); });
 
 // ---------- procedure stepper ----------
 let proc = null;

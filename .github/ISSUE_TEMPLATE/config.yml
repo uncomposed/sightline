@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to review Sightline
+    url: https://github.com/uncomposed/sightline/blob/main/docs/REVIEWERS.md
+    about: A short guide to trying previews and sending feedback.
