@@ -1,0 +1,43 @@
+name: Clinical accuracy
+description: For people who work in a cath lab. Something that isn't how it's done.
+title: "Clinical: "
+labels: [clinical accuracy]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful feedback we can get. Sightline is an orientation tool and isn't clinician-reviewed yet.
+        Please don't include anything that could identify a patient.
+  - type: input
+    id: where
+    attributes:
+      label: Which step, device or person?
+      placeholder: "Step 12, the scrub's position"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's not right?
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: How is it done where you work?
+      description: Practice varies between labs; it helps to know what's typical and what's local.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role (optional)
+      options:
+        - Interventional cardiologist
+        - Cath lab nurse
+        - Radiologic or cardiovascular technologist
+        - Student or trainee
+        - Other
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Filled in by the app. Leave it as it is.

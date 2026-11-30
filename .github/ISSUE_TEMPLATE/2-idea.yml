@@ -1,0 +1,26 @@
+name: Idea or request
+description: Something you'd like Sightline to show or do.
+title: "Idea: "
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+      placeholder: "Show where the family waits during the case."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who would it help, and how?
+      placeholder: "New students always ask me where to send relatives."
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app does it fit? (optional)
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Filled in by the app. Leave it as it is.
