@@ -18,7 +18,10 @@
 
 <header class="topbar">
   <div class="brand"><strong>Sightline</strong><span>Cath lab · orientation only</span></div>
-  <button id="btn-info" class="icon" aria-label="About and rules">i</button>
+  <div class="top-actions">
+    <a id="btn-feedback" class="pill" href="https://github.com/uncomposed/sightline/issues/new/choose" target="_blank" rel="noopener">Feedback</a>
+    <button id="btn-info" class="icon" aria-label="About and rules">i</button>
+  </div>
 </header>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -154,6 +157,8 @@
   <ol id="rules"></ol>
   <h3>Motion</h3>
   <label class="check"><input type="checkbox" id="vehicle-safe"> Vehicle-safe motion (left-right turning by touch only; use in a car, train or plane)</label>
+  <h3>Feedback</h3>
+  <p>Something look wrong, or have an idea? Tap <b>Feedback</b> at the top. It opens a short form on GitHub (a free account is needed) with your current step and view filled in.</p>
   <p class="fine">Build: <span id="build"></span></p>
 </section>
 
